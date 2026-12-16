@@ -2,10 +2,23 @@ name: Proof HTML
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: anishathalye/proof-html@v1.1.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          directory: ./
+          persist-credentials: false
+      - name: Check HTML and links
+        env:
+          PROOF_HTML_IMAGE: anishathalye/proof-html@sha256:4659086c07e94aaa9e93d7793fed323ffb575839db37b5bff3e8a59b2ec83c97 # 2.2.5
+        run: |
+          test -s "$GITHUB_WORKSPACE/index.html"
+          docker run --rm --cap-drop=ALL --security-opt=no-new-privileges \
+            --user "$(id -u):$(id -g)" --workdir /tmp \
+            --env HOME=/tmp --env INPUT_DIRECTORY=/site \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/site,readonly" \
+            "$PROOF_HTML_IMAGE"
